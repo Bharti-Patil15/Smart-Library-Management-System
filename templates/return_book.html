@@ -1,0 +1,251 @@
+{% extends "base.html" %}
+{% block title %}Return Book &amp; Fine Calculation | Smart Library{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h3 class="fw-bold mb-1">Book Return &amp; Fine Management</h3>
+        <p class="text-muted small mb-0">Process book returns, calculate overdue fines (₹{{ '%.2f'|format(fine_per_day) }}/day), and restore inventory.</p>
+    </div>
+    <a href="{{ url_for('circulation.issue_book') }}" class="btn btn-navy">
+        <i class="bi bi-arrow-up-right-square me-1"></i> Issue New Book
+    </a>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Return Form + Live Fine Calculator -->
+    <div class="col-lg-5">
+        <div class="saas-card p-4 h-100">
+            <h5 class="fw-bold mb-3"><i class="bi bi-arrow-down-left-square text-primary me-2"></i>Process Book Return</h5>
+            {% if active_issues %}
+            <form method="POST" novalidate>
+                {{ form.hidden_tag() }}
+                <div class="mb-3">
+                    {{ form.issue_id.label(class="form-label") }}
+                    {{ form.issue_id(class="form-select", id="returnIssueSelect") }}
+                    {% for error in form.issue_id.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+
+                <div class="mb-3">
+                    {{ form.return_date.label(class="form-label") }}
+                    {{ form.return_date(class="form-control", type="date", id="returnDateInput") }}
+                    {% for error in form.return_date.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+
+                <!-- Live Fine Breakdown -->
+                <div class="p-3 rounded-3 border bg-light mb-3" id="finePreviewBox">
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span class="text-muted">Student</span>
+                        <span class="fw-semibold" id="calcStudent">—</span>
+                    </div>
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span class="text-muted">Due Date</span>
+                        <span class="fw-semibold" id="calcDueDate">—</span>
+                    </div>
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span class="text-muted">Late Days</span>
+                        <span class="fw-bold" id="calcLateDays">0 days</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center pt-2 mt-2 border-top">
+                        <span class="fw-bold text-dark">Calculated Fine (@ ₹{{ '%.2f'|format(fine_per_day) }}/day)</span>
+                        <span class="fs-5 fw-bold text-primary" id="calcFineAmount">₹0.00</span>
+                    </div>
+                    <div class="text-danger small mt-2 d-none" id="calcDateWarning">
+                        <i class="bi bi-exclamation-circle me-1"></i>Return date cannot be earlier than issue date.
+                    </div>
+                </div>
+
+                <div class="form-check mb-3">
+                    {{ form.fine_paid(class="form-check-input") }}
+                    {{ form.fine_paid.label(class="form-check-label small fw-semibold") }}
+                </div>
+
+                <div class="mb-4">
+                    {{ form.remarks.label(class="form-label") }}
+                    {{ form.remarks(class="form-control", placeholder="Book condition or fine settlement note") }}
+                </div>
+
+                <div class="d-grid">
+                    {{ form.submit(class="btn btn-navy py-2", id="returnSubmitBtn") }}
+                </div>
+            </form>
+            {% else %}
+            <div class="empty-state py-4">
+                <div class="empty-state-icon"><i class="bi bi-check2-all"></i></div>
+                <h6 class="fw-bold">No Active Books to Return</h6>
+                <p class="text-muted small mb-0">Every issued book has already been returned.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Currently Issued Books Queue -->
+    <div class="col-lg-7">
+        <div class="saas-card overflow-hidden h-100">
+            <div class="p-3 px-4 border-bottom d-flex justify-content-between align-items-center">
+                <h5 class="fw-bold mb-0">Active Issued Books ({{ active_issues|length }})</h5>
+                <span class="badge badge-soft-navy rounded-pill">Select to Return</span>
+            </div>
+            {% if active_issues %}
+            <div class="table-responsive" style="max-height: 460px; overflow-y: auto;">
+                <table class="table table-modern">
+                    <thead>
+                        <tr>
+                            <th>Ref</th>
+                            <th>Book &amp; Student</th>
+                            <th>Due Date</th>
+                            <th>Est. Fine</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for iss in active_issues %}
+                        <tr>
+                            <td class="fw-semibold">{{ iss.issue_code }}</td>
+                            <td>
+                                <div class="fw-semibold">{{ iss.book.title }}</div>
+                                <div class="text-muted small">{{ iss.student.full_name }} ({{ iss.student.student_id }})</div>
+                            </td>
+                            <td class="small {% if iss.is_overdue %}text-danger fw-bold{% endif %}">
+                                {{ iss.due_date.strftime('%d %b %Y') }}
+                            </td>
+                            <td>
+                                {% if iss.is_overdue %}
+                                    <span class="badge badge-soft-danger rounded-pill">
+                                        {{ iss.current_overdue_days }}d &bull; ₹{{ '%.2f'|format(iss.estimated_fine(fine_per_day)) }}
+                                    </span>
+                                {% else %}
+                                    <span class="badge badge-soft-success rounded-pill">₹0.00 (On Time)</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                <a href="{{ url_for('circulation.return_book', issue_id=iss.id) }}" class="btn btn-sm btn-navy">Select</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state py-5">
+                <div class="empty-state-icon"><i class="bi bi-inbox"></i></div>
+                <h6 class="fw-bold">No Pending Returns</h6>
+                <p class="text-muted small mb-0">All books are currently in stock.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Return History -->
+<div class="saas-card overflow-hidden">
+    <div class="p-3 px-4 border-bottom">
+        <h5 class="fw-bold mb-0">Completed Return History</h5>
+    </div>
+    {% if return_records %}
+    <div class="table-responsive">
+        <table class="table table-modern">
+            <thead>
+                <tr>
+                    <th>Issue Ref</th>
+                    <th>Book</th>
+                    <th>Student</th>
+                    <th>Due Date</th>
+                    <th>Return Date</th>
+                    <th>Late Days</th>
+                    <th>Fine</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for rec in return_records %}
+                <tr>
+                    <td class="fw-semibold">{{ rec.issue.issue_code }}</td>
+                    <td>{{ rec.issue.book.title }}</td>
+                    <td>{{ rec.issue.student.full_name }} <span class="text-muted small">({{ rec.issue.student.student_id }})</span></td>
+                    <td class="small">{{ rec.issue.due_date.strftime('%d %b %Y') }}</td>
+                    <td class="small">{{ rec.return_date.strftime('%d %b %Y') }}</td>
+                    <td>
+                        {% if rec.late_days > 0 %}
+                            <span class="badge badge-soft-warning rounded-pill">{{ rec.late_days }} days</span>
+                        {% else %}
+                            <span class="text-muted small">0 days</span>
+                        {% endif %}
+                    </td>
+                    <td class="fw-bold {% if rec.fine_amount > 0 %}text-danger{% else %}text-success{% endif %}">
+                        ₹{{ '%.2f'|format(rec.fine_amount) }}
+                    </td>
+                    <td>
+                        <span class="badge {% if rec.fine_paid %}badge-soft-success{% else %}badge-soft-danger{% endif %} rounded-pill">
+                            {{ 'Settled' if rec.fine_paid else 'Pending' }}
+                        </span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if pagination.pages > 1 %}
+    <div class="p-3 border-top d-flex justify-content-between align-items-center">
+        <span class="text-muted small">Page {{ pagination.page }} of {{ pagination.pages }}</span>
+        <ul class="pagination pagination-sm mb-0">
+            <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+                <a class="page-link" href="{{ url_for('circulation.return_book', page=pagination.prev_num) }}">Prev</a>
+            </li>
+            <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+                <a class="page-link" href="{{ url_for('circulation.return_book', page=pagination.next_num) }}">Next</a>
+            </li>
+        </ul>
+    </div>
+    {% endif %}
+    {% else %}
+    <div class="empty-state py-4">
+        <p class="text-muted small mb-0">No book returns have been processed yet.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const issueSelect = document.getElementById("returnIssueSelect");
+const retDateInput = document.getElementById("returnDateInput");
+const calcStudent = document.getElementById("calcStudent");
+const calcDueDate = document.getElementById("calcDueDate");
+const calcLateDays = document.getElementById("calcLateDays");
+const calcFineAmount = document.getElementById("calcFineAmount");
+const calcDateWarning = document.getElementById("calcDateWarning");
+const returnSubmitBtn = document.getElementById("returnSubmitBtn");
+
+async function updateFineCalculation() {
+    if (!issueSelect || !issueSelect.value || !retDateInput) return;
+    const issueId = issueSelect.value;
+    const rDate = retDateInput.value;
+    try {
+        const res = await fetch(`/api/calculate-fine/${issueId}?return_date=${encodeURIComponent(rDate)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        calcStudent.textContent = data.student;
+        calcDueDate.textContent = data.due_date;
+        calcLateDays.textContent = `${data.late_days} day(s)`;
+        calcFineAmount.textContent = `₹${data.fine_amount.toFixed(2)}`;
+        calcFineAmount.className = data.fine_amount > 0 ? "fs-5 fw-bold text-danger" : "fs-5 fw-bold text-success";
+        if (data.invalid_date) {
+            calcDateWarning.classList.remove("d-none");
+            returnSubmitBtn.disabled = true;
+        } else {
+            calcDateWarning.classList.add("d-none");
+            returnSubmitBtn.disabled = false;
+        }
+    } catch (err) {
+        console.error(err);
+    }
+}
+
+if (issueSelect && retDateInput) {
+    issueSelect.addEventListener("change", updateFineCalculation);
+    retDateInput.addEventListener("change", updateFineCalculation);
+    updateFineCalculation();
+}
+</script>
+{% endblock %}

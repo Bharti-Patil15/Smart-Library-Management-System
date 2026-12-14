@@ -1,0 +1,361 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | Smart Library Management System{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div>
+        <h3 class="fw-bold mb-1">Library Operations Dashboard</h3>
+        <p class="text-muted small mb-0">Live inventory, student circulation metrics, overdue alerts, and fine collections.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('books.add_book') }}" class="btn btn-light border">
+            <i class="bi bi-plus-circle me-1"></i> Add Book
+        </a>
+        <a href="{{ url_for('circulation.return_book') }}" class="btn btn-soft-navy">
+            <i class="bi bi-arrow-down-left-square me-1"></i> Return Book
+        </a>
+        <a href="{{ url_for('circulation.issue_book') }}" class="btn btn-navy">
+            <i class="bi bi-arrow-up-right-square me-1"></i> Issue Book
+        </a>
+    </div>
+</div>
+
+<!-- 6 Live KPI Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-2">
+        <div class="kpi-card">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div class="kpi-icon kpi-navy"><i class="bi bi-journal-text"></i></div>
+                <span class="badge badge-soft-navy rounded-pill">{{ stats.unique_titles }} Titles</span>
+            </div>
+            <div class="kpi-value">{{ stats.total_books }}</div>
+            <div class="kpi-label">Total Books</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-2">
+        <div class="kpi-card">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div class="kpi-icon kpi-blue"><i class="bi bi-mortarboard-fill"></i></div>
+                <span class="badge badge-soft-info rounded-pill">Active</span>
+            </div>
+            <div class="kpi-value">{{ stats.total_students }}</div>
+            <div class="kpi-label">Total Students</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-2">
+        <div class="kpi-card">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div class="kpi-icon kpi-emerald"><i class="bi bi-check2-circle"></i></div>
+                <span class="badge badge-soft-success rounded-pill">In Shelf</span>
+            </div>
+            <div class="kpi-value">{{ stats.available_books }}</div>
+            <div class="kpi-label">Available Books</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-2">
+        <div class="kpi-card">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div class="kpi-icon kpi-indigo"><i class="bi bi-arrow-left-right"></i></div>
+                <span class="badge badge-soft-navy rounded-pill">On Loan</span>
+            </div>
+            <div class="kpi-value">{{ stats.issued_books }}</div>
+            <div class="kpi-label">Issued Books</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-2">
+        <div class="kpi-card">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div class="kpi-icon kpi-rose"><i class="bi bi-clock-history"></i></div>
+                <span class="badge badge-soft-danger rounded-pill">Action</span>
+            </div>
+            <div class="kpi-value text-danger">{{ stats.overdue_books }}</div>
+            <div class="kpi-label">Overdue Books</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-2">
+        <div class="kpi-card">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div class="kpi-icon kpi-amber"><i class="bi bi-currency-rupee"></i></div>
+                <span class="badge badge-soft-warning rounded-pill">Total</span>
+            </div>
+            <div class="kpi-value">₹{{ '%.0f'|format(stats.total_fine) }}</div>
+            <div class="kpi-label">Total Fine (₹{{ '%.0f'|format(stats.collected_fine) }} Paid)</div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="saas-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h5 class="fw-bold mb-0">Monthly Book Issues &amp; Returns</h5>
+                    <p class="text-muted small mb-0">6-month circulation trend calculated directly from database records</p>
+                </div>
+                <a href="{{ url_for('reports.index', type='issued_books') }}" class="btn btn-sm btn-light border">View Report</a>
+            </div>
+            <div style="height: 290px;">
+                <canvas id="monthlyIssuesChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="saas-card p-4 h-100">
+            <div class="mb-3">
+                <h5 class="fw-bold mb-0">Most Borrowed Books</h5>
+                <p class="text-muted small mb-0">Top 5 popular titles by issue frequency</p>
+            </div>
+            <div style="height: 290px;">
+                <canvas id="topBooksChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Overdue Notifications + Low Stock Alerts -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="saas-card overflow-hidden h-100">
+            <div class="p-3 px-4 border-bottom d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="fw-bold mb-0"><i class="bi bi-exclamation-triangle-fill text-danger me-2"></i>Overdue Book Notifications</h6>
+                    <span class="text-muted small">Students holding books past their due date</span>
+                </div>
+                <a href="{{ url_for('reports.index', type='overdue_books') }}" class="btn btn-sm btn-outline-danger">All Overdue</a>
+            </div>
+            {% if overdue_issues %}
+            <div class="table-responsive">
+                <table class="table table-modern">
+                    <thead>
+                        <tr>
+                            <th>Book</th>
+                            <th>Student</th>
+                            <th>Due Date</th>
+                            <th>Late</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in overdue_issues %}
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">{{ item.book.title }}</div>
+                                <div class="text-muted small">{{ item.issue_code }}</div>
+                            </td>
+                            <td>
+                                <a href="{{ url_for('students.student_detail', student_id=item.student.id) }}" class="text-decoration-none fw-medium">
+                                    {{ item.student.full_name }}
+                                </a>
+                                <div class="text-muted small">{{ item.student.student_id }}</div>
+                            </td>
+                            <td><span class="text-danger fw-semibold">{{ item.due_date.strftime('%d %b %Y') }}</span></td>
+                            <td>
+                                <span class="badge badge-soft-danger rounded-pill">
+                                    {{ item.current_overdue_days }}d (₹{{ '%.0f'|format(item.estimated_fine(lib_settings.fine_per_day)) }})
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                <a href="{{ url_for('circulation.return_book', issue_id=item.id) }}" class="btn btn-sm btn-navy">Return</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state py-4">
+                <div class="empty-state-icon"><i class="bi bi-check-circle"></i></div>
+                <h6 class="fw-bold">No Overdue Books</h6>
+                <p class="text-muted small mb-0">All currently issued books are within their due dates.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="saas-card overflow-hidden h-100">
+            <div class="p-3 px-4 border-bottom d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="fw-bold mb-0"><i class="bi bi-box-seam text-warning me-2"></i>Low Stock Alerts</h6>
+                    <span class="text-muted small">Titles with &le; {{ lib_settings.low_stock_threshold }} available copies</span>
+                </div>
+                <a href="{{ url_for('books.list_books', stock='low') }}" class="btn btn-sm btn-light border">Filter Stock</a>
+            </div>
+            {% if low_stock_books %}
+            <div class="list-group list-group-flush">
+                {% for book in low_stock_books %}
+                <a href="{{ url_for('books.book_detail', book_id=book.id) }}" class="list-group-item list-group-item-action px-4 py-3 d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="fw-semibold text-dark">{{ book.title }}</div>
+                        <div class="small text-muted">{{ book.book_code }} &bull; {{ book.category.name }}</div>
+                    </div>
+                    <span class="badge {% if book.available_quantity == 0 %}badge-soft-danger{% else %}badge-soft-warning{% endif %} rounded-pill px-3 py-2">
+                        {{ book.available_quantity }} / {{ book.total_quantity }} left
+                    </span>
+                </a>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state py-4">
+                <div class="empty-state-icon"><i class="bi bi-boxes"></i></div>
+                <h6 class="fw-bold">Healthy Inventory</h6>
+                <p class="text-muted small mb-0">All titles have sufficient copies on shelf.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Recent Book Issues + Recent Activities -->
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="saas-card overflow-hidden h-100">
+            <div class="p-3 px-4 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0"><i class="bi bi-clock text-primary me-2"></i>Recent Book Issues</h6>
+                <a href="{{ url_for('circulation.issue_book') }}" class="btn btn-sm btn-light border">View All</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-modern">
+                    <thead>
+                        <tr>
+                            <th>Ref</th>
+                            <th>Book</th>
+                            <th>Student</th>
+                            <th>Issued</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for iss in recent_issues %}
+                        <tr>
+                            <td class="fw-semibold text-navy">{{ iss.issue_code }}</td>
+                            <td>{{ iss.book.title }}</td>
+                            <td>{{ iss.student.full_name }}</td>
+                            <td class="small text-muted">{{ iss.issue_date.strftime('%d %b %Y') }}</td>
+                            <td>
+                                {% if iss.status == 'returned' %}
+                                    <span class="badge badge-soft-success rounded-pill">Returned</span>
+                                {% elif iss.is_overdue %}
+                                    <span class="badge badge-soft-danger rounded-pill">Overdue</span>
+                                {% else %}
+                                    <span class="badge badge-soft-info rounded-pill">Issued</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="text-center text-muted py-4">No issue transactions recorded yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="saas-card overflow-hidden h-100">
+            <div class="p-3 px-4 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0"><i class="bi bi-activity text-primary me-2"></i>Recent Activities</h6>
+                {% if nav_unread_count %}
+                <span class="badge badge-soft-navy rounded-pill">{{ nav_unread_count }} Unread</span>
+                {% endif %}
+            </div>
+            <div class="list-group list-group-flush">
+                {% for act in recent_activities %}
+                <div class="list-group-item px-4 py-3">
+                    <div class="d-flex justify-content-between align-items-start gap-2">
+                        <div>
+                            <div class="fw-semibold small text-dark">{{ act.title }}</div>
+                            <div class="text-muted small">{{ act.message }}</div>
+                        </div>
+                        <span class="badge badge-soft-{{ 'danger' if act.level == 'danger' else ('warning' if act.level == 'warning' else ('success' if act.level == 'success' else 'info')) }} rounded-pill text-capitalize">
+                            {{ act.category }}
+                        </span>
+                    </div>
+                </div>
+                {% else %}
+                <div class="p-4 text-center text-muted small">No recent activities logged.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const chartPayload = {{ chart_data|tojson }};
+
+const monthlyCtx = document.getElementById("monthlyIssuesChart");
+if (monthlyCtx) {
+    new Chart(monthlyCtx, {
+        type: "bar",
+        data: {
+            labels: chartPayload.monthly_labels,
+            datasets: [
+                {
+                    label: "Books Issued",
+                    data: chartPayload.monthly_issues,
+                    backgroundColor: "rgba(22, 50, 91, 0.9)",
+                    borderRadius: 8,
+                    barPercentage: 0.55
+                },
+                {
+                    label: "Books Returned",
+                    data: chartPayload.monthly_returns,
+                    backgroundColor: "rgba(59, 130, 246, 0.72)",
+                    borderRadius: 8,
+                    barPercentage: 0.55
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: "top", labels: { usePointStyle: true, boxWidth: 8 } }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { precision: 0 },
+                    grid: { color: "#eef2f7" }
+                },
+                x: {
+                    grid: { display: false }
+                }
+            }
+        }
+    });
+}
+
+const topCtx = document.getElementById("topBooksChart");
+if (topCtx) {
+    new Chart(topCtx, {
+        type: "doughnut",
+        data: {
+            labels: chartPayload.top_book_labels,
+            datasets: [{
+                data: chartPayload.top_book_counts,
+                backgroundColor: ["#0f213d", "#1e4378", "#2563eb", "#60a5fa", "#93c5fd"],
+                borderWidth: 2,
+                borderColor: "#ffffff"
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: "62%",
+            plugins: {
+                legend: {
+                    position: "bottom",
+                    labels: { boxWidth: 10, padding: 12, font: { size: 11 } }
+                }
+            }
+        }
+    });
+}
+</script>
+{% endblock %}

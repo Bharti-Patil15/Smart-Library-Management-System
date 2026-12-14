@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit Book' if is_edit else 'Add Book' }} | Smart Library{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h3 class="fw-bold mb-1">{{ 'Edit Book Details' if is_edit else 'Add New Book' }}</h3>
+                <p class="text-muted small mb-0">{{ 'Update bibliographic info and inventory quantity.' if is_edit else 'Register a new book title into the library catalog.' }}</p>
+            </div>
+            <a href="{{ url_for('books.list_books') }}" class="btn btn-light border"><i class="bi bi-arrow-left me-1"></i> Back to Catalog</a>
+        </div>
+
+        <div class="saas-card p-4">
+            <form method="POST" novalidate>
+                {{ form.hidden_tag() }}
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        {{ form.book_code.label(class="form-label") }}
+                        {{ form.book_code(class="form-control", placeholder="e.g. BK-1016") }}
+                        {% for error in form.book_code.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                    </div>
+                    <div class="col-md-4">
+                        {{ form.isbn.label(class="form-label") }}
+                        {{ form.isbn(class="form-control", placeholder="e.g. 9780134685991") }}
+                        {% for error in form.isbn.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                    </div>
+                    <div class="col-md-4">
+                        {{ form.category_id.label(class="form-label") }}
+                        {{ form.category_id(class="form-select") }}
+                        {% for error in form.category_id.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                    </div>
+
+                    <div class="col-md-8">
+                        {{ form.title.label(class="form-label") }}
+                        {{ form.title(class="form-control", placeholder="Full book title") }}
+                        {% for error in form.title.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                    </div>
+                    <div class="col-md-4">
+                        {{ form.publication_year.label(class="form-label") }}
+                        {{ form.publication_year(class="form-control", placeholder="e.g. 2024") }}
+                        {% for error in form.publication_year.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                    </div>
+
+                    <div class="col-md-5">
+                        {{ form.author.label(class="form-label") }}
+                        {{ form.author(class="form-control", placeholder="Primary author name") }}
+                        {% for error in form.author.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                    </div>
+                    <div class="col-md-4">
+                        {{ form.publisher.label(class="form-label") }}
+                        {{ form.publisher(class="form-control", placeholder="Publisher name") }}
+                        {% for error in form.publisher.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                    </div>
+                    <div class="col-md-3">
+                        {{ form.total_quantity.label(class="form-label") }}
+                        {{ form.total_quantity(class="form-control", min=1) }}
+                        {% if is_edit %}
+                        <div class="form-text">Currently issued: {{ book.issued_count }}</div>
+                        {% endif %}
+                        {% for error in form.total_quantity.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                    </div>
+
+                    <div class="col-12">
+                        {{ form.description.label(class="form-label") }}
+                        {{ form.description(class="form-control", rows="4", placeholder="Brief synopsis, edition notes, or syllabus relevance...") }}
+                        {% for error in form.description.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 mt-4 pt-2 border-top">
+                    <a href="{{ url_for('books.list_books') }}" class="btn btn-light border px-4">Cancel</a>
+                    {{ form.submit(class="btn btn-navy px-4") }}
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

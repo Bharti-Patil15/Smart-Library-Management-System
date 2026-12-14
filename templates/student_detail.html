@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}{{ student.full_name }} | Student Profile{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div class="d-flex align-items-center gap-3">
+        <div class="avatar-circle" style="width: 56px; height: 56px; font-size: 1.25rem;">{{ student.full_name[:2].upper() }}</div>
+        <div>
+            <span class="badge badge-soft-navy mb-1">{{ student.student_id }}</span>
+            <h3 class="fw-bold mb-0">{{ student.full_name }}</h3>
+            <p class="text-muted small mb-0">{{ student.department }} &bull; {{ student.course }}</p>
+        </div>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('students.list_students') }}" class="btn btn-light border"><i class="bi bi-arrow-left me-1"></i> Directory</a>
+        <a href="{{ url_for('students.edit_student', student_id=student.id) }}" class="btn btn-light border"><i class="bi bi-pencil me-1"></i> Edit</a>
+        <a href="{{ url_for('circulation.issue_book', student_id=student.id) }}" class="btn btn-navy"><i class="bi bi-arrow-up-right-square me-1"></i> Issue Book</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="kpi-card">
+            <div class="kpi-value">{{ active_count }}</div>
+            <div class="kpi-label">Currently Borrowed</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="kpi-card">
+            <div class="kpi-value text-success">{{ returned_count }}</div>
+            <div class="kpi-label">Books Returned</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="kpi-card">
+            <div class="kpi-value">₹{{ '%.2f'|format(total_paid_fine) }}</div>
+            <div class="kpi-label">Total Fines Paid</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="kpi-card">
+            <div class="kpi-value {% if pending_fine > 0 %}text-danger{% endif %}">₹{{ '%.2f'|format(pending_fine) }}</div>
+            <div class="kpi-label">Accrued Overdue Fine</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="saas-card p-4">
+            <h6 class="fw-bold text-uppercase text-muted small mb-3">Student Information</h6>
+            <div class="d-flex justify-content-between py-2 border-bottom small">
+                <span class="text-muted">Student ID</span>
+                <span class="fw-semibold">{{ student.student_id }}</span>
+            </div>
+            <div class="d-flex justify-content-between py-2 border-bottom small">
+                <span class="text-muted">Email</span>
+                <span class="fw-semibold">{{ student.email }}</span>
+            </div>
+            <div class="d-flex justify-content-between py-2 border-bottom small">
+                <span class="text-muted">Phone</span>
+                <span class="fw-semibold">{{ student.phone }}</span>
+            </div>
+            <div class="d-flex justify-content-between py-2 border-bottom small">
+                <span class="text-muted">Department</span>
+                <span class="fw-semibold">{{ student.department }}</span>
+            </div>
+            <div class="d-flex justify-content-between py-2 border-bottom small">
+                <span class="text-muted">Course</span>
+                <span class="fw-semibold">{{ student.course }}</span>
+            </div>
+            <div class="d-flex justify-content-between py-2 small">
+                <span class="text-muted">Registered On</span>
+                <span class="fw-semibold">{{ student.registration_date.strftime('%d %b %Y') }}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="saas-card overflow-hidden">
+            <div class="p-3 px-4 border-bottom">
+                <h6 class="fw-bold mb-0">Borrowing History ({{ issues|length }})</h6>
+            </div>
+            {% if issues %}
+            <div class="table-responsive">
+                <table class="table table-modern">
+                    <thead>
+                        <tr>
+                            <th>Ref</th>
+                            <th>Book</th>
+                            <th>Issued</th>
+                            <th>Due</th>
+                            <th>Status / Fine</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for iss in issues %}
+                        <tr>
+                            <td class="fw-semibold">{{ iss.issue_code }}</td>
+                            <td>
+                                <a href="{{ url_for('books.book_detail', book_id=iss.book.id) }}" class="fw-semibold text-dark text-decoration-none">
+                                    {{ iss.book.title }}
+                                </a>
+                                <div class="text-muted small">{{ iss.book.book_code }}</div>
+                            </td>
+                            <td class="small">{{ iss.issue_date.strftime('%d %b %Y') }}</td>
+                            <td class="small">{{ iss.due_date.strftime('%d %b %Y') }}</td>
+                            <td>
+                                {% if iss.status == 'returned' %}
+                                    <span class="badge badge-soft-success rounded-pill">Returned</span>
+                                    {% if iss.return_record and iss.return_record.fine_amount > 0 %}
+                                    <div class="small text-muted mt-1">Fine: ₹{{ '%.2f'|format(iss.return_record.fine_amount) }}</div>
+                                    {% endif %}
+                                {% elif iss.is_overdue %}
+                                    <span class="badge badge-soft-danger rounded-pill">Overdue {{ iss.current_overdue_days }}d</span>
+                                    <div class="small text-danger mt-1">Est. ₹{{ '%.2f'|format(iss.estimated_fine(fine_per_day)) }}</div>
+                                {% else %}
+                                    <span class="badge badge-soft-info rounded-pill">Issued</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                {% if iss.status == 'issued' %}
+                                <a href="{{ url_for('circulation.return_book', issue_id=iss.id) }}" class="btn btn-sm btn-navy">Return</a>
+                                {% else %}
+                                <span class="text-muted small">{{ iss.return_record.return_date.strftime('%d %b %Y') if iss.return_record else '—' }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state py-4">
+                <div class="empty-state-icon"><i class="bi bi-book"></i></div>
+                <h6 class="fw-bold">No Borrowing Activity</h6>
+                <p class="text-muted small mb-0">This student has not borrowed any books yet.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

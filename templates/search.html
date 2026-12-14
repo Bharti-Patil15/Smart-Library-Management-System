@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Smart Search | Smart Library{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h3 class="fw-bold mb-1">Smart Catalog &amp; Member Search</h3>
+    <p class="text-muted small mb-0">Search instantaneously by Book Title, Author, ISBN, Student Name, or Student ID.</p>
+</div>
+
+<div class="saas-card p-4 mb-4">
+    <form method="GET" action="{{ url_for('reports.global_search') }}" class="row g-3 align-items-end">
+        <div class="col-md-6">
+            <label class="form-label">Search Keyword</label>
+            <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Enter title, author, ISBN, student name, or student ID..." autofocus>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Search Field</label>
+            <select name="by" class="form-select">
+                <option value="all" {% if search_by == 'all' %}selected{% endif %}>All Fields (Books &amp; Students)</option>
+                <option value="title" {% if search_by == 'title' %}selected{% endif %}>Book Title</option>
+                <option value="author" {% if search_by == 'author' %}selected{% endif %}>Book Author</option>
+                <option value="isbn" {% if search_by == 'isbn' %}selected{% endif %}>Book ISBN</option>
+                <option value="student_name" {% if search_by == 'student_name' %}selected{% endif %}>Student Name</option>
+                <option value="student_id" {% if search_by == 'student_id' %}selected{% endif %}>Student ID</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-grid">
+            <button type="submit" class="btn btn-navy py-2"><i class="bi bi-search me-1"></i> Search</button>
+        </div>
+    </form>
+</div>
+
+{% if q %}
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="saas-card overflow-hidden h-100">
+            <div class="p-3 px-4 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0">Matching Books ({{ books|length }})</h6>
+            </div>
+            {% if books %}
+            <div class="list-group list-group-flush">
+                {% for b in books %}
+                <a href="{{ url_for('books.book_detail', book_id=b.id) }}" class="list-group-item list-group-item-action px-4 py-3">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="fw-bold text-dark">{{ b.title }}</div>
+                            <div class="small text-muted">{{ b.author }} &bull; ISBN: {{ b.isbn }}</div>
+                        </div>
+                        <span class="badge {% if b.available_quantity > 0 %}badge-soft-success{% else %}badge-soft-danger{% endif %} rounded-pill">
+                            {{ b.available_quantity }}/{{ b.total_quantity }} avail
+                        </span>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state py-4">
+                <p class="text-muted small mb-0">No books matched "{{ q }}".</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="saas-card overflow-hidden h-100">
+            <div class="p-3 px-4 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0">Matching Students ({{ students|length }})</h6>
+            </div>
+            {% if students %}
+            <div class="list-group list-group-flush">
+                {% for s in students %}
+                <a href="{{ url_for('students.student_detail', student_id=s.id) }}" class="list-group-item list-group-item-action px-4 py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="fw-bold text-dark">{{ s.full_name }}</div>
+                            <div class="small text-muted">{{ s.student_id }} &bull; {{ s.course }}</div>
+                        </div>
+                        <span class="badge badge-soft-navy rounded-pill">{{ s.active_issues_count }} active</span>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state py-4">
+                <p class="text-muted small mb-0">No students matched "{{ q }}".</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="saas-card empty-state">
+    <div class="empty-state-icon"><i class="bi bi-search"></i></div>
+    <h5 class="fw-bold">Start Searching</h5>
+    <p class="text-muted small mb-0">Enter a query above to look up books by title, author, or ISBN, or students by name or ID.</p>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Book Categories | Smart Library{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Book Categories</h3>
+        <p class="text-muted small mb-0">Organize books by academic subjects and specializations.</p>
+    </div>
+    <a href="{{ url_for('books.list_books') }}" class="btn btn-light border"><i class="bi bi-arrow-left me-1"></i> Back to Books</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="saas-card p-4">
+            <h5 class="fw-bold mb-3">Add New Category</h5>
+            <form method="POST" novalidate>
+                {{ form.hidden_tag() }}
+                <div class="mb-3">
+                    {{ form.name.label(class="form-label") }}
+                    {{ form.name(class="form-control", placeholder="e.g. Cloud Computing") }}
+                    {% for error in form.name.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="mb-3">
+                    {{ form.description.label(class="form-label") }}
+                    {{ form.description(class="form-control", rows="3", placeholder="Short subject description") }}
+                    {% for error in form.description.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="d-grid">
+                    {{ form.submit(class="btn btn-navy") }}
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="saas-card overflow-hidden">
+            <div class="table-responsive">
+                <table class="table table-modern">
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th>Description</th>
+                            <th>Books</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cat in categories %}
+                        <tr>
+                            <td class="fw-bold">{{ cat.name }}</td>
+                            <td class="small text-muted">{{ cat.description or '—' }}</td>
+                            <td>
+                                <a href="{{ url_for('books.list_books', category_id=cat.id) }}" class="badge badge-soft-navy text-decoration-none rounded-pill px-3">
+                                    {{ cat.books.count() }} titles
+                                </a>
+                            </td>
+                            <td class="text-end">
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-danger"
+                                        data-delete-url="{{ url_for('books.delete_category', category_id=cat.id) }}"
+                                        data-delete-label="category '{{ cat.name }}'">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4" class="text-center text-muted py-4">No categories available.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit Student' if is_edit else 'Register Student' }} | Smart Library{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h3 class="fw-bold mb-1">{{ 'Edit Student Record' if is_edit else 'Register New Student' }}</h3>
+                <p class="text-muted small mb-0">{{ 'Update member contact details and academic enrollment.' if is_edit else 'Create a library membership profile for a college student.' }}</p>
+            </div>
+            <a href="{{ url_for('students.list_students') }}" class="btn btn-light border"><i class="bi bi-arrow-left me-1"></i> Back to Directory</a>
+        </div>
+
+        <div class="saas-card p-4">
+            <form method="POST" novalidate>
+                {{ form.hidden_tag() }}
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        {{ form.student_id.label(class="form-label") }}
+                        {{ form.student_id(class="form-control", placeholder="e.g. MCA2026001") }}
+                        {% for error in form.student_id.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                    </div>
+                    <div class="col-md-8">
+                        {{ form.full_name.label(class="form-label") }}
+                        {{ form.full_name(class="form-control", placeholder="Student full name") }}
+                        {% for error in form.full_name.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                    </div>
+
+                    <div class="col-md-6">
+                        {{ form.email.label(class="form-label") }}
+                        {{ form.email(class="form-control", placeholder="student@college.edu") }}
+                        {% for error in form.email.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                    </div>
+                    <div class="col-md-6">
+                        {{ form.phone.label(class="form-label") }}
+                        {{ form.phone(class="form-control", placeholder="10-digit mobile number") }}
+                        {% for error in form.phone.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                    </div>
+
+                    <div class="col-md-4">
+                        {{ form.department.label(class="form-label") }}
+                        {{ form.department(class="form-control", placeholder="e.g. Computer Applications") }}
+                        {% for error in form.department.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                    </div>
+                    <div class="col-md-4">
+                        {{ form.course.label(class="form-label") }}
+                        {{ form.course(class="form-control", placeholder="e.g. MCA Semester 1") }}
+                        {% for error in form.course.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                    </div>
+                    <div class="col-md-4">
+                        {{ form.registration_date.label(class="form-label") }}
+                        {{ form.registration_date(class="form-control", type="date") }}
+                        {% for error in form.registration_date.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 mt-4 pt-2 border-top">
+                    <a href="{{ url_for('students.list_students') }}" class="btn btn-light border px-4">Cancel</a>
+                    {{ form.submit(class="btn btn-navy px-4") }}
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

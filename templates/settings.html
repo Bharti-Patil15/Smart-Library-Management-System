@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Library Settings | Smart Library{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="mb-4">
+            <h3 class="fw-bold mb-1">Library Policy &amp; System Settings</h3>
+            <p class="text-muted small mb-0">Configure fine rates, default borrowing duration, low-stock thresholds, and institutional branding.</p>
+        </div>
+
+        <div class="saas-card p-4">
+            <form method="POST" novalidate>
+                {{ form.hidden_tag() }}
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        {{ form.library_name.label(class="form-label") }}
+                        {{ form.library_name(class="form-control") }}
+                        {% for error in form.library_name.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                    </div>
+                    <div class="col-md-6">
+                        {{ form.college_name.label(class="form-label") }}
+                        {{ form.college_name(class="form-control") }}
+                        {% for error in form.college_name.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                    </div>
+
+                    <div class="col-md-6">
+                        {{ form.fine_per_day.label(class="form-label") }}
+                        <div class="input-group">
+                            <span class="input-group-text bg-light">₹</span>
+                            {{ form.fine_per_day(class="form-control", step="0.5") }}
+                        </div>
+                        <div class="form-text">Applied per overdue day on book returns (default ₹5).</div>
+                        {% for error in form.fine_per_day.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                    </div>
+
+                    <div class="col-md-6">
+                        {{ form.default_loan_days.label(class="form-label") }}
+                        {{ form.default_loan_days(class="form-control") }}
+                        <div class="form-text">Default number of days between issue date and due date.</div>
+                        {% for error in form.default_loan_days.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                    </div>
+
+                    <div class="col-md-6">
+                        {{ form.low_stock_threshold.label(class="form-label") }}
+                        {{ form.low_stock_threshold(class="form-control") }}
+                        <div class="form-text">Books at or below this quantity trigger Low Stock Alerts.</div>
+                        {% for error in form.low_stock_threshold.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                    </div>
+
+                    <div class="col-md-6">
+                        {{ form.max_books_per_student.label(class="form-label") }}
+                        {{ form.max_books_per_student(class="form-control") }}
+                        <div class="form-text">Maximum simultaneous active books allowed per student.</div>
+                        {% for error in form.max_books_per_student.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                    </div>
+                </div>
+
+                <div class="mt-4 pt-3 border-top text-end">
+                    {{ form.submit(class="btn btn-navy px-4") }}
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

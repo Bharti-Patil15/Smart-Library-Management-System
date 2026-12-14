@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Reports &amp; CSV Export | Smart Library{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div>
+        <h3 class="fw-bold mb-1">Reports &amp; Analytics</h3>
+        <p class="text-muted small mb-0">Generate real-time library reports and export datasets to CSV for submission or auditing.</p>
+    </div>
+    <a href="{{ url_for('reports.export_csv', report_type=report_type) }}" class="btn btn-navy">
+        <i class="bi bi-download me-1"></i> Export Current Report (CSV)
+    </a>
+</div>
+
+<!-- Summary Strip -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="kpi-card">
+            <div class="kpi-value">{{ summary.all_books_count }}</div>
+            <div class="kpi-label">Catalog Titles</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="kpi-card">
+            <div class="kpi-value">{{ summary.issued_count }}</div>
+            <div class="kpi-label">Active Issues</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="kpi-card">
+            <div class="kpi-value text-danger">{{ summary.overdue_count }}</div>
+            <div class="kpi-label">Overdue Items</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="kpi-card">
+            <div class="kpi-value text-success">₹{{ '%.2f'|format(summary.total_collected_fine) }}</div>
+            <div class="kpi-label">Fines Collected</div>
+        </div>
+    </div>
+</div>
+
+<!-- Report Selector Tabs -->
+<div class="saas-card overflow-hidden">
+    <div class="p-3 px-4 border-bottom bg-light d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <ul class="nav nav-pills gap-1">
+            <li class="nav-item">
+                <a class="nav-link {% if report_type == 'all_books' %}active bg-dark{% else %}text-dark{% endif %}" href="{{ url_for('reports.index', type='all_books') }}">All Books</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if report_type == 'issued_books' %}active bg-dark{% else %}text-dark{% endif %}" href="{{ url_for('reports.index', type='issued_books') }}">Issued Books</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if report_type == 'returned_books' %}active bg-dark{% else %}text-dark{% endif %}" href="{{ url_for('reports.index', type='returned_books') }}">Returned Books</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if report_type == 'overdue_books' %}active bg-danger{% else %}text-danger{% endif %}" href="{{ url_for('reports.index', type='overdue_books') }}">Overdue Books</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if report_type == 'fine_collection' %}active bg-dark{% else %}text-dark{% endif %}" href="{{ url_for('reports.index', type='fine_collection') }}">Fine Collection</a>
+            </li>
+        </ul>
+        <span class="badge badge-soft-navy rounded-pill px-3 py-2">{{ records|length }} Records</span>
+    </div>
+
+    <div class="p-3 px-4 border-bottom d-flex justify-content-between align-items-center">
+        <h5 class="fw-bold mb-0">{{ report_title }}</h5>
+    </div>
+
+    {% if records %}
+    <div class="table-responsive">
+        <table class="table table-modern">
+            <thead>
+                <tr>
+                    {% for h in headers %}
+                    <th>{{ h }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in records %}
+                <tr>
+                    {% for cell in row %}
+                    <td>{{ cell }}</td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state py-5">
+        <div class="empty-state-icon"><i class="bi bi-file-earmark-text"></i></div>
+        <h6 class="fw-bold">No Records for This Report</h6>
+        <p class="text-muted small mb-0">There are currently no database rows matching {{ report_title }}.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

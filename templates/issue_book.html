@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% block title %}Issue Book | Smart Library{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h3 class="fw-bold mb-1">Book Issue Management</h3>
+        <p class="text-muted small mb-0">Issue books to registered students with live availability and duplicate-issue validation.</p>
+    </div>
+    <a href="{{ url_for('circulation.return_book') }}" class="btn btn-soft-navy">
+        <i class="bi bi-arrow-down-left-square me-1"></i> Go to Return &amp; Fines
+    </a>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Issue Form -->
+    <div class="col-lg-5">
+        <div class="saas-card p-4 h-100">
+            <h5 class="fw-bold mb-3"><i class="bi bi-arrow-up-right-square text-primary me-2"></i>Issue a Book</h5>
+            <form method="POST" novalidate id="issueBookForm">
+                {{ form.hidden_tag() }}
+                <div class="mb-3">
+                    {{ form.student_id.label(class="form-label") }}
+                    {{ form.student_id(class="form-select") }}
+                    {% for error in form.student_id.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+
+                <div class="mb-3">
+                    {{ form.book_id.label(class="form-label") }}
+                    {{ form.book_id(class="form-select", id="issueBookSelect") }}
+                    {% for error in form.book_id.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+
+                <!-- Live Stock Card -->
+                <div class="p-3 rounded-3 bg-light border mb-3" id="bookStockCard">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="fw-semibold small text-dark" id="stockBookTitle">Select a book</div>
+                            <div class="text-muted" style="font-size: 0.78rem;" id="stockBookMeta">ISBN &amp; Author</div>
+                        </div>
+                        <span class="badge rounded-pill px-3 py-2" id="stockBadge">—</span>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-6">
+                        {{ form.issue_date.label(class="form-label") }}
+                        {{ form.issue_date(class="form-control", type="date", id="issueDateInput") }}
+                        {% for error in form.issue_date.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                    </div>
+                    <div class="col-6">
+                        {{ form.due_date.label(class="form-label") }}
+                        {{ form.due_date(class="form-control", type="date", id="dueDateInput") }}
+                        {% for error in form.due_date.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    {{ form.notes.label(class="form-label") }}
+                    {{ form.notes(class="form-control", placeholder="Purpose or assignment notes (optional)") }}
+                </div>
+
+                <div class="d-grid">
+                    {{ form.submit(class="btn btn-navy py-2", id="issueSubmitBtn") }}
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Issue History -->
+    <div class="col-lg-7">
+        <div class="saas-card overflow-hidden h-100">
+            <div class="p-3 px-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <h5 class="fw-bold mb-0">Issue History</h5>
+                <form method="GET" action="{{ url_for('circulation.issue_book') }}" class="d-flex gap-2">
+                    <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Search ref, book, student...">
+                    <select name="status" class="form-select form-select-sm" style="width: 130px;">
+                        <option value="">All Status</option>
+                        <option value="issued" {% if status_filter == 'issued' %}selected{% endif %}>Issued</option>
+                        <option value="overdue" {% if status_filter == 'overdue' %}selected{% endif %}>Overdue</option>
+                        <option value="returned" {% if status_filter == 'returned' %}selected{% endif %}>Returned</option>
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-navy">Go</button>
+                </form>
+            </div>
+
+            {% if issues %}
+            <div class="table-responsive">
+                <table class="table table-modern">
+                    <thead>
+                        <tr>
+                            <th>Ref</th>
+                            <th>Book &amp; Student</th>
+                            <th>Issue / Due</th>
+                            <th>Status</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for iss in issues %}
+                        <tr>
+                            <td class="fw-semibold">{{ iss.issue_code }}</td>
+                            <td>
+                                <div class="fw-semibold text-dark">{{ iss.book.title }}</div>
+                                <div class="text-muted small">{{ iss.student.full_name }} ({{ iss.student.student_id }})</div>
+                            </td>
+                            <td class="small">
+                                <div>{{ iss.issue_date.strftime('%d %b %Y') }}</div>
+                                <div class="{% if iss.is_overdue %}text-danger fw-semibold{% else %}text-muted{% endif %}">Due: {{ iss.due_date.strftime('%d %b %Y') }}</div>
+                            </td>
+                            <td>
+                                {% if iss.status == 'returned' %}
+                                    <span class="badge badge-soft-success rounded-pill">Returned</span>
+                                {% elif iss.is_overdue %}
+                                    <span class="badge badge-soft-danger rounded-pill">Overdue ({{ iss.current_overdue_days }}d)</span>
+                                {% else %}
+                                    <span class="badge badge-soft-info rounded-pill">Issued</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                {% if iss.status == 'issued' %}
+                                <a href="{{ url_for('circulation.return_book', issue_id=iss.id) }}" class="btn btn-sm btn-soft-navy">Return</a>
+                                {% else %}
+                                <span class="text-muted small">Completed</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if pagination.pages > 1 %}
+            <div class="p-3 border-top d-flex justify-content-between align-items-center">
+                <span class="text-muted small">Page {{ pagination.page }} of {{ pagination.pages }}</span>
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+                        <a class="page-link" href="{{ url_for('circulation.issue_book', page=pagination.prev_num, q=q, status=status_filter) }}">Prev</a>
+                    </li>
+                    <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+                        <a class="page-link" href="{{ url_for('circulation.issue_book', page=pagination.next_num, q=q, status=status_filter) }}">Next</a>
+                    </li>
+                </ul>
+            </div>
+            {% endif %}
+
+            {% else %}
+            <div class="empty-state py-5">
+                <div class="empty-state-icon"><i class="bi bi-journal-check"></i></div>
+                <h6 class="fw-bold">No Issue Records Match</h6>
+                <p class="text-muted small mb-0">Issue a book using the form on the left or clear your search filter.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const bookStockMap = {{ book_stock_map|tojson }};
+const bookSelect = document.getElementById("issueBookSelect");
+const titleEl = document.getElementById("stockBookTitle");
+const metaEl = document.getElementById("stockBookMeta");
+const badgeEl = document.getElementById("stockBadge");
+const submitBtn = document.getElementById("issueSubmitBtn");
+const issueDateInput = document.getElementById("issueDateInput");
+const dueDateInput = document.getElementById("dueDateInput");
+const defaultLoanDays = {{ default_loan_days }};
+
+function refreshStockPreview() {
+    if (!bookSelect) return;
+    const info = bookStockMap[bookSelect.value];
+    if (!info) return;
+    titleEl.textContent = info.title;
+    metaEl.textContent = `${info.author} • ISBN: ${info.isbn}`;
+    if (info.available > 0) {
+        badgeEl.className = "badge badge-soft-success rounded-pill px-3 py-2";
+        badgeEl.textContent = `${info.available} / ${info.total} Available`;
+        submitBtn.disabled = false;
+    } else {
+        badgeEl.className = "badge badge-soft-danger rounded-pill px-3 py-2";
+        badgeEl.textContent = "Out of Stock";
+        submitBtn.disabled = true;
+    }
+}
+
+if (bookSelect) {
+    bookSelect.addEventListener("change", refreshStockPreview);
+    refreshStockPreview();
+}
+
+if (issueDateInput && dueDateInput) {
+    issueDateInput.addEventListener("change", () => {
+        if (!issueDateInput.value) return;
+        const dt = new Date(issueDateInput.value);
+        dt.setDate(dt.getDate() + defaultLoanDays);
+        dueDateInput.value = dt.toISOString().split("T")[0];
+    });
+}
+</script>
+{% endblock %}
